@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Expenses — Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold">Expenses</h1>
+  <a href="{{ url_for('expenses.new_expense') }}"
+     class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">Add expense</a>
+</div>
+
+<form method="get" action="{{ url_for('expenses.list_expenses') }}"
+      class="mb-6 grid gap-3 rounded-xl bg-white p-4 shadow sm:grid-cols-4">
+  <div>
+    <label for="month" class="mb-1 block text-sm font-medium">Month</label>
+    <input id="month" name="month" type="month" value="{{ selected_month }}"
+           class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-slate-500 focus:outline-none">
+  </div>
+  <div>
+    <label for="category_id" class="mb-1 block text-sm font-medium">Category</label>
+    <select id="category_id" name="category_id"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-slate-500 focus:outline-none">
+      <option value="">All categories</option>
+      {% for category in categories %}
+        <option value="{{ category.id }}" {% if selected_category_id == category.id %}selected{% endif %}>
+          {{ category.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="q" class="mb-1 block text-sm font-medium">Search title</label>
+    <input id="q" name="q" type="search" value="{{ query }}"
+           class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-slate-500 focus:outline-none">
+  </div>
+  <div class="flex items-end gap-2">
+    <button type="submit"
+            class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">Filter</button>
+    <a href="{{ url_for('expenses.list_expenses') }}" class="py-2 text-sm font-medium underline">Clear</a>
+  </div>
+</form>
+
+<div class="overflow-x-auto rounded-xl bg-white shadow">
+  <table class="w-full text-left text-sm">
+    <thead class="border-b border-slate-200 bg-slate-50 text-slate-600">
+      <tr>
+        <th class="px-4 py-3 font-medium">Date</th>
+        <th class="px-4 py-3 font-medium">Title</th>
+        <th class="px-4 py-3 font-medium">Category</th>
+        <th class="px-4 py-3 font-medium">Payment</th>
+        <th class="px-4 py-3 text-right font-medium">Amount</th>
+        <th class="px-4 py-3 text-right font-medium">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for expense in expenses %}
+        <tr class="border-b border-slate-100 last:border-0">
+          <td class="whitespace-nowrap px-4 py-3">{{ expense.expense_date }}</td>
+          <td class="px-4 py-3">
+            {{ expense.title }}
+            {% if expense.note %}<span class="block text-xs text-slate-500">{{ expense.note }}</span>{% endif %}
+          </td>
+          <td class="px-4 py-3">{{ expense.category.name }}</td>
+          <td class="px-4 py-3">{{ expense.payment_method }}</td>
+          <td class="whitespace-nowrap px-4 py-3 text-right font-medium">{{ expense.amount_cents | amount }}</td>
+          <td class="whitespace-nowrap px-4 py-3 text-right">
+            <a class="font-medium underline" href="{{ url_for('expenses.edit_expense', expense_id=expense.id) }}">Edit</a>
+            <form method="post" action="{{ url_for('expenses.delete_expense', expense_id=expense.id) }}"
+                  class="ml-2 inline" onsubmit="return confirm('Delete this expense?');">
+              <button type="submit" class="font-medium text-red-600 underline">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="6" class="px-4 py-6 text-center text-slate-500">
+            No expenses match. <a class="font-medium underline" href="{{ url_for('expenses.new_expense') }}">Add one</a>.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

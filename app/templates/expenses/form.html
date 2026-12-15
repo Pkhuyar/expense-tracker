@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if expense else 'Add' }} expense — Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="mx-auto w-full max-w-lg rounded-xl bg-white p-8 shadow">
+  <h1 class="mb-6 text-2xl font-semibold">{{ 'Edit expense' if expense else 'Add expense' }}</h1>
+
+  {% if errors %}
+    <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+      {% for error in errors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+  {% endif %}
+
+  <form method="post"
+        action="{{ url_for('expenses.edit_expense', expense_id=expense.id) if expense else url_for('expenses.new_expense') }}"
+        class="space-y-4">
+    <div>
+      <label for="title" class="mb-1 block text-sm font-medium">Title</label>
+      <input id="title" name="title" type="text" required
+             value="{{ expense.title if expense else '' }}"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-slate-500 focus:outline-none">
+    </div>
+
+    <div>
+      <label for="amount" class="mb-1 block text-sm font-medium">Amount</label>
+      <input id="amount" name="amount" type="text" inputmode="decimal" required
+             placeholder="0.00" value="{{ expense.amount_cents | amount if expense else '' }}"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-slate-500 focus:outline-none">
+    </div>
+
+    <div>
+      <label for="category_id" class="mb-1 block text-sm font-medium">Category</label>
+      <select id="category_id" name="category_id" required
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-slate-500 focus:outline-none">
+        <option value="" disabled {% if not expense %}selected{% endif %}>Choose a category</option>
+        {% for category in categories %}
+          <option value="{{ category.id }}"
+                  {% if expense and expense.category_id == category.id %}selected{% endif %}>
+            {{ category.name }}
+          </option>
+        {% endfor %}
+      </select>
+      <p class="mt-1 text-xs text-slate-500">
+        Need another category? <a class="underline" href="{{ url_for('expenses.categories') }}">Manage categories</a>
+      </p>
+    </div>
+
+    <div>
+      <label for="expense_date" class="mb-1 block text-sm font-medium">Date</label>
+      <input id="expense_date" name="expense_date" type="date"
+             value="{{ expense.expense_date.isoformat() if expense else '' }}"
+             class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-slate-500 focus:outline-none">
+      <p class="mt-1 text-xs text-slate-500">Leave blank for today.</p>
+    </div>
+
+    <div>
+      <label for="payment_method" class="mb-1 block text-sm font-medium">Payment method</label>
+      <select id="payment_method" name="payment_method" required
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-slate-500 focus:outline-none">
+        <option value="" disabled {% if not expense %}selected{% endif %}>Choose a method</option>
+        {% for method in payment_methods %}
+          <option value="{{ method }}"
+                  {% if expense and expense.payment_method == method %}selected{% endif %}>
+            {{ method }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="note" class="mb-1 block text-sm font-medium">Note <span class="font-normal text-slate-500">(optional)</span></label>
+      <textarea id="note" name="note" rows="3"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-slate-500 focus:outline-none">{{ expense.note if expense and expense.note else '' }}</textarea>
+    </div>
+
+    <div class="flex items-center gap-3 pt-1">
+      <button type="submit"
+              class="rounded-lg bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700">
+        {{ 'Save changes' if expense else 'Add expense' }}
+      </button>
+      <a href="{{ url_for('expenses.list_expenses') }}" class="text-sm font-medium underline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

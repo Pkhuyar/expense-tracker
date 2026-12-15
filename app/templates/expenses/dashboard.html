@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold">Dashboard</h1>
+  <a href="{{ url_for('expenses.new_expense') }}"
+     class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">Add expense</a>
+</div>
+
+<div class="mb-6 grid gap-4 sm:grid-cols-2">
+  <div class="rounded-xl bg-white p-6 shadow">
+    <p class="text-sm text-slate-500">Total this month</p>
+    <p class="mt-1 text-3xl font-semibold">{{ month_total_cents | amount }}</p>
+  </div>
+  <div class="rounded-xl bg-white p-6 shadow">
+    <p class="text-sm text-slate-500">Expenses this month</p>
+    <p class="mt-1 text-3xl font-semibold">{{ month_expense_count }}</p>
+  </div>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="rounded-xl bg-white p-6 shadow">
+    <h2 class="mb-4 font-semibold">Spending by category (this month)</h2>
+    {% if category_totals %}
+      <ul class="divide-y divide-slate-100 text-sm">
+        {% for category, total in category_totals %}
+          <li class="flex items-center justify-between py-2">
+            <span>{{ category.name }}</span>
+            <span class="font-medium">{{ total | amount }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-sm text-slate-500">No expenses this month yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="rounded-xl bg-white p-6 shadow">
+    <h2 class="mb-4 font-semibold">Recent expenses</h2>
+    {% if recent_expenses %}
+      <ul class="divide-y divide-slate-100 text-sm">
+        {% for expense in recent_expenses %}
+          <li class="flex items-center justify-between py-2">
+            <span>
+              <span class="font-medium">{{ expense.title }}</span>
+              <span class="text-slate-500">· {{ expense.category.name }} · {{ expense.expense_date }}</span>
+            </span>
+            <span class="font-medium">{{ expense.amount_cents | amount }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-sm text-slate-500">Nothing recorded yet.</p>
+    {% endif %}
+    <a class="mt-4 inline-block text-sm font-medium underline" href="{{ url_for('expenses.list_expenses') }}">View all expenses</a>
+  </section>
+</div>
+{% endblock %}
