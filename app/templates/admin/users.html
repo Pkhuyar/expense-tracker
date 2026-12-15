@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Admin — Users{% endblock %}
+
+{% block content %}
+<h1 class="mb-6 text-2xl font-semibold">Users</h1>
+
+<div class="overflow-x-auto rounded-xl bg-white shadow">
+  <table class="w-full text-left text-sm">
+    <thead class="border-b border-slate-200 bg-slate-50 text-slate-600">
+      <tr>
+        <th class="px-4 py-3 font-medium">Username</th>
+        <th class="px-4 py-3 font-medium">Role</th>
+        <th class="px-4 py-3 font-medium">Status</th>
+        <th class="px-4 py-3 font-medium">Expenses</th>
+        <th class="px-4 py-3 font-medium">Joined</th>
+        <th class="px-4 py-3 text-right font-medium">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for user, expense_count in users %}
+        <tr class="border-b border-slate-100 last:border-0">
+          <td class="px-4 py-3 font-medium">{{ user.username }}</td>
+          <td class="px-4 py-3">{{ user.role }}</td>
+          <td class="px-4 py-3">
+            {% if user.is_blocked %}
+              <span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">Blocked</span>
+            {% else %}
+              <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">Active</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3">{{ expense_count }}</td>
+          <td class="whitespace-nowrap px-4 py-3">{{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '' }}</td>
+          <td class="whitespace-nowrap px-4 py-3 text-right">
+            <a class="font-medium underline" href="{{ url_for('admin.user_detail', user_id=user.id) }}">View</a>
+          </td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="6" class="px-4 py-6 text-center text-slate-500">No users yet.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

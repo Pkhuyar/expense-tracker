@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ user.username }} — Admin{% endblock %}
+
+{% block content %}
+<p class="mb-4 text-sm">
+  <a class="font-medium underline" href="{{ url_for('admin.users') }}">← All users</a>
+</p>
+
+<div class="mb-6 grid gap-6 lg:grid-cols-3">
+  <section class="rounded-xl bg-white p-6 shadow">
+    <h1 class="mb-4 text-xl font-semibold">{{ user.username }}</h1>
+    <dl class="space-y-2 text-sm">
+      <div class="flex justify-between"><dt class="text-slate-500">Role</dt><dd>{{ user.role }}</dd></div>
+      <div class="flex justify-between">
+        <dt class="text-slate-500">Status</dt>
+        <dd>
+          {% if user.is_blocked %}
+            <span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">Blocked</span>
+          {% else %}
+            <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">Active</span>
+          {% endif %}
+        </dd>
+      </div>
+      <div class="flex justify-between">
+        <dt class="text-slate-500">Joined</dt>
+        <dd>{{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '' }}</dd>
+      </div>
+      <div class="flex justify-between"><dt class="text-slate-500">Expenses</dt><dd>{{ expenses | length }}</dd></div>
+    </dl>
+
+    {% if user.id == current_user.id %}
+      <p class="mt-4 text-xs text-slate-500">This is your own account — block/delete actions are unavailable here.</p>
+    {% else %}
+      <div class="mt-6 space-y-4 border-t border-slate-100 pt-4">
+        {% if user.is_blocked %}
+          <form method="post" action="{{ url_for('admin.unblock_user', user_id=user.id) }}">
+            <button type="submit"
+                    class="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">Unblock user</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('admin.block_user', user_id=user.id) }}"
+                onsubmit="return confirm('Block {{ user.username }}?');">
+            <button type="submit"
+                    class="w-full rounded-lg bg-amber-500 px-4 py-2 text-sm font-medium text-white hover:bg-amber-600">Block user</button>
+          </form>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('admin.reset_password', user_id=user.id) }}" class="space-y-2">
+          <label for="new_password" class="block text-sm font-medium">Reset password</label>
+          <input id="new_password" name="new_password" type="password" required autocomplete="new-password"
+                 class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-slate-500 focus:outline-none">
+          <button type="submit"
+                  class="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">Set new password</button>
+        </form>
+
+        <form method="post" action="{{ url_for('admin.delete_user', user_id=user.id) }}"
+              onsubmit="return confirm('Delete {{ user.username }} and all their expenses? This cannot be undone.');">
+          <button type="submit"
+                  class="w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700">Delete user</button>
+        </form>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="rounded-xl bg-white p-6 shadow lg:col-span-2">
+    <h2 class="mb-4 font-semibold">Expenses</h2>
+    {% if expenses %}
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-200 text-slate-600">
+            <tr>
+              <th class="py-2 pr-4 font-medium">Date</th>
+              <th class="py-2 pr-4 font-medium">Title</th>
+              <th class="py-2 pr-4 font-medium">Category</th>
+              <th class="py-2 pr-4 font-medium">Payment</th>
+              <th class="py-2 text-right font-medium">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for expense in expenses %}
+              <tr class="border-b border-slate-100 last:border-0">
+                <td class="whitespace-nowrap py-2 pr-4">{{ expense.expense_date }}</td>
+                <td class="py-2 pr-4">{{ expense.title }}</td>
+                <td class="py-2 pr-4">{{ expense.category.name }}</td>
+                <td class="py-2 pr-4">{{ expense.payment_method }}</td>
+                <td class="whitespace-nowrap py-2 text-right font-medium">{{ expense.amount_cents | amount }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-sm text-slate-500">This user has no expenses.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
