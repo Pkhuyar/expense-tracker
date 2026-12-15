@@ -1,10 +1,31 @@
-"""Isolated app + temp SQLite DB fixture (design §7)."""
+"""Isolated app + temp SQLite DB fixture (design §7).
+
+Plus backend-branch helpers: a test client, a login helper, and stub
+templates. Templates are the frontend branch's layer (design §6), so
+backend tests render Jinja stubs and assert on the context captured via
+the ``template_rendered`` signal instead of page HTML.
+"""
 
 import pytest
+from flask.signals import template_rendered
+from jinja2 import ChoiceLoader, DictLoader
 
 from app import create_app
 from app.extensions import db
 from app.models import Category, Expense, User
+
+#: Backend tests never assert on real HTML (frontend branch owns pages);
+#: these stubs only need to exist so render_template() succeeds.
+STUB_TEMPLATES = [
+    "auth/login.html",
+    "auth/register.html",
+    "expenses/dashboard.html",
+    "expenses/list.html",
+    "expenses/form.html",
+    "expenses/categories.html",
+    "admin/users.html",
+    "admin/user_detail.html",
+]
 
 
 @pytest.fixture()
@@ -16,11 +37,44 @@ def app(tmp_path):
             "SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'test.db'}",
         }
     )
+    app.jinja_env.loader = ChoiceLoader(
+        [DictLoader({name: "stub template\n" for name in STUB_TEMPLATES}), app.jinja_env.loader]
+    )
     with app.app_context():
         db.create_all()
         yield app
         db.session.remove()
         db.drop_all()
+
+
+@pytest.fixture()
+def client(app):
+    return app.test_client()
+
+
+@pytest.fixture()
+def rendered(app):
+    """Record (template_name, context) for every render_template call."""
+    records = []
+
+    def _record(sender, template, context, **extra):
+        records.append((template.name if template is not None else None, dict(context)))
+
+    template_rendered.connect(_record, sender=app)
+    yield records
+    template_rendered.disconnect(_record, sender=app)
+
+
+@pytest.fixture()
+def login_user(client):
+    """Factory: login_user('alice', 'secret-pw') posts to /login."""
+
+    def _login(username="alice", password="secret-pw"):
+        return client.post(
+            "/login", data={"username": username, "password": password}
+        )
+
+    return _login
 
 
 @pytest.fixture()

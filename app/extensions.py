@@ -1,16 +1,19 @@
-"""Shared extensions for the database layer.
+"""Shared extensions.
 
 SQLite does not enforce foreign keys by default (it is a per-connection
 setting), so CASCADE / RESTRICT declared in ``models.py`` would silently
-do nothing without this listener. Database-layer only: ``login_manager``
-is intentionally *not* created here — that belongs to the backend branch.
+do nothing without this listener. ``login_manager`` (Flask-Login) is the
+backend layer's session handling.
 """
 
+from flask_login import LoginManager
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
 db = SQLAlchemy()
+login_manager = LoginManager()
+login_manager.login_view = "auth.login"
 
 
 @event.listens_for(Engine, "connect")

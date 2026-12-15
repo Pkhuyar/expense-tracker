@@ -23,7 +23,7 @@ Python expense tracker, built with spec-driven development.
 
 ## Commands
 
-- Run app: [command] _(backend branch)_
+- Run app: `python run.py`
 - Run tests: `pytest`
 - Init DB: `flask init-db`
 - Create admin: `flask create-admin <username> <password>`

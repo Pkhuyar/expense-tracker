@@ -1,8 +1,9 @@
-"""Application factory — skeleton for the database layer.
+"""Application factory.
 
-Wires config + the SQLAlchemy extension + DB CLI commands only.
-Blueprints (auth / expenses / admin) and login handling belong to the
-backend branch and are intentionally absent here.
+Wires config + extensions + CLI commands (database layer) and registers
+the backend blueprints (auth / expenses / admin). Templates are the
+frontend branch's layer; this branch registers only the small Jinja
+filter design §4 calls for (``amount``: cents -> display string).
 """
 
 from pathlib import Path
@@ -10,7 +11,7 @@ from pathlib import Path
 from flask import Flask
 
 from .config import Config
-from .extensions import db
+from .extensions import db, login_manager
 
 
 def _ensure_sqlite_dir(app):
@@ -26,6 +27,14 @@ def _ensure_sqlite_dir(app):
             parent.mkdir(parents=True, exist_ok=True)
 
 
+def _format_amount_cents(cents):
+    """1234 -> '12.34' (design §5.1: conversion happens for display only)."""
+    cents = int(cents)
+    sign = "-" if cents < 0 else ""
+    cents = abs(cents)
+    return f"{sign}{cents // 100}.{cents % 100:02d}"
+
+
 def create_app(test_config=None):
     app = Flask(__name__)
     app.config.from_object(Config)
@@ -34,6 +43,7 @@ def create_app(test_config=None):
 
     _ensure_sqlite_dir(app)
     db.init_app(app)
+    login_manager.init_app(app)
 
     # Import models so metadata is populated before create_all()/CLI run.
     from . import models  # noqa: F401
@@ -41,4 +51,14 @@ def create_app(test_config=None):
     from .cli import register_cli
 
     register_cli(app)
+
+    from .admin import bp as admin_bp
+    from .auth import bp as auth_bp
+    from .expenses import bp as expenses_bp
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(expenses_bp)
+    app.register_blueprint(admin_bp)
+
+    app.jinja_env.filters["amount"] = _format_amount_cents
     return app
